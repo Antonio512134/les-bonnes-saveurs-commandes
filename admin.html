@@ -1,4 +1,5 @@
- <!DOCTYPE html>
+ 
+<!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
@@ -14,28 +15,51 @@ padding:20px;
 margin:0;
 }
 main{max-width:650px;margin:auto}
-h1,h2{color:#d4af37;text-align:center}
+h1,h2{
+color:#d4af37;
+text-align:center;
+}
 input,button{
 width:100%;
 padding:15px;
-margin:8px 0;
+margin-bottom:12px;
 border-radius:8px;
-font-size:17px;
+font-size:16px;
 }
+input{border:1px solid #999}
 button{
 background:#d4af37;
 color:black;
 border:none;
 font-weight:bold;
+cursor:pointer;
 }
+button:disabled{opacity:.5}
 .commande{
 background:#252525;
 border:1px solid #d4af37;
 border-radius:12px;
 padding:15px;
-margin:15px 0;
-white-space:pre-line;
+margin-bottom:15px;
+white-space:pre-wrap;
+overflow-wrap:anywhere;
 }
+.actions{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:8px;
+margin-top:15px;
+}
+.actions button{
+color:white;
+margin:0;
+font-size:14px;
+}
+.en_attente{background:#777}
+.en_preparation{background:#b87920}
+.prete{background:#287a45}
+.terminee{background:#285b92}
+.annulee{background:#a43838}
 #message{text-align:center}
 </style>
 </head>
@@ -47,42 +71,61 @@ white-space:pre-line;
 <input type="password" id="password"
 placeholder="Mot de passe administrateur">
 
-<button onclick="charger()">
+<button id="actualiser">
 Afficher / Actualiser les commandes
 </button>
 
 <p id="message"></p>
-<div id="commandes"></div>
-
+<div id="liste"></div>
 </main>
+
 <script>
-async function charger(){
 const message=document.getElementById("message");
-const liste=document.getElementById("commandes");
-liste.replaceChildren();
+const liste=document.getElementById("liste");
+const actualiser=document.getElementById("actualiser");
+
+const statuts={
+en_attente:"En attente",
+en_preparation:"En préparation",
+prete:"Prête",
+terminee:"Terminée",
+annulee:"Annulée"
+};
+
+async function charger(action={}){
+const password=document.getElementById("password").value;
+
+if(!password){
+message.textContent="Saisissez votre mot de passe";
+return;
+}
+
+actualiser.disabled=true;
+liste.querySelectorAll("button").forEach(b=>b.disabled=true);
 message.textContent="Chargement...";
 
 try{
 const response=await fetch("/api/admin",{
 method:"POST",
 headers:{"Content-Type":"application/json"},
-body:JSON.stringify({
-password:document.getElementById("password").value
-})
+body:JSON.stringify({password,...action})
 });
 
 const data=await response.json();
 
 if(!response.ok || !data.success){
+liste.replaceChildren();
 message.textContent=data.error || "Accès refusé";
 return;
 }
 
+liste.replaceChildren();
 message.textContent=data.commandes.length+" commande(s)";
 
 for(const c of data.commandes){
 const bloc=document.createElement("div");
 bloc.className="commande";
+
 bloc.textContent=[
 "Commande N° "+c.id,
 "Client : "+c.nom_client,
@@ -90,14 +133,46 @@ bloc.textContent=[
 "Quantité : "+c.quantite,
 "Prix : CHF "+Number(c.prix).toFixed(2),
 "Date : "+(c.date_commande || ""),
-"Statut : "+(c.statut || "")
+"Statut : "+(statuts[c.statut] || c.statut || "")
 ].join("\n");
+
+const actions=document.createElement("div");
+actions.className="actions";
+
+for(const [statut,label] of Object.entries(statuts)){
+const bouton=document.createElement("button");
+bouton.className=statut;
+bouton.textContent=label;
+bouton.disabled=c.statut===statut;
+
+bouton.onclick=()=>{
+if(statut==="annulee" &&
+!confirm("Annuler cette commande ?")){
+return;
+}
+charger({
+action:"modifier_statut",
+id:c.id,
+statut:statut
+});
+};
+
+actions.appendChild(bouton);
+}
+
+bloc.appendChild(actions);
 liste.appendChild(bloc);
 }
+
 }catch(error){
+liste.replaceChildren();
 message.textContent="Erreur de connexion";
+}finally{
+actualiser.disabled=false;
 }
 }
+
+actualiser.onclick=()=>charger();
 </script>
 </body>
 </html>
