@@ -1,26 +1,103 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Les Bonnes Saveurs - Administration</title>
 <style>
-body {
-  background: #151515;
-  color: white;
-  font-family: Arial, sans-serif;
-  padding: 20px;
-  text-align: center;
+*{box-sizing:border-box}
+body{
+background:#151515;
+color:white;
+font-family:Arial,sans-serif;
+padding:20px;
+margin:0;
 }
-h1, h2 {
-  color: #d4af37;
+main{max-width:650px;margin:auto}
+h1,h2{color:#d4af37;text-align:center}
+input,button{
+width:100%;
+padding:15px;
+margin:8px 0;
+border-radius:8px;
+font-size:17px;
 }
+button{
+background:#d4af37;
+color:black;
+border:none;
+font-weight:bold;
+}
+.commande{
+background:#252525;
+border:1px solid #d4af37;
+border-radius:12px;
+padding:15px;
+margin:15px 0;
+white-space:pre-line;
+}
+#message{text-align:center}
 </style>
 </head>
 <body>
+<main>
 <h1>Les Bonnes Saveurs</h1>
 <h2>Gestion des commandes</h2>
-<p>Espace administration</p>
-<p>Configuration en cours</p>
+
+<input type="password" id="password"
+placeholder="Mot de passe administrateur">
+
+<button onclick="charger()">
+Afficher / Actualiser les commandes
+</button>
+
+<p id="message"></p>
+<div id="commandes"></div>
+
+</main>
+<script>
+async function charger(){
+const message=document.getElementById("message");
+const liste=document.getElementById("commandes");
+liste.replaceChildren();
+message.textContent="Chargement...";
+
+try{
+const response=await fetch("/api/admin",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({
+password:document.getElementById("password").value
+})
+});
+
+const data=await response.json();
+
+if(!response.ok || !data.success){
+message.textContent=data.error || "Accès refusé";
+return;
+}
+
+message.textContent=data.commandes.length+" commande(s)";
+
+for(const c of data.commandes){
+const bloc=document.createElement("div");
+bloc.className="commande";
+bloc.textContent=[
+"Commande N° "+c.id,
+"Client : "+c.nom_client,
+"Sandwich : "+c.sandwich,
+"Quantité : "+c.quantite,
+"Prix : CHF "+Number(c.prix).toFixed(2),
+"Date : "+(c.date_commande || ""),
+"Statut : "+(c.statut || "")
+].join("\n");
+liste.appendChild(bloc);
+}
+}catch(error){
+message.textContent="Erreur de connexion";
+}
+}
+</script>
 </body>
 </html>
