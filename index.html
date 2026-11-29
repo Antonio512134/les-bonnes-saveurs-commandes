@@ -146,9 +146,9 @@ total+=quantite("q"+i+"g")*p[2];
 document.getElementById("total").textContent=
 "Total : CHF "+total.toFixed(2);
 return total;
-}
 
-document.getElementById("commande").onsubmit=function(e){
+
+document.getElementById("commande").onsubmit=async function(e){
 e.preventDefault();
 let total=calculer();
 if(total===0){
@@ -167,7 +167,23 @@ message+="\nPrénom : "+document.getElementById("prenom").value;
 message+="\nDate : "+document.getElementById("date").value;
 message+="\nHeure : "+document.getElementById("heure").value;
 message+="\nRemarques : "+document.getElementById("remarques").value;
-window.location.href="https://wa.me/41774627413?text="+encodeURIComponent(message);
+try {
+  const response = await fetch("/api/commandes", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({
+      nom_client: document.getElementById("prenom").value,
+      sandwich: message,
+      quantite: 1,
+      prix: total
+    })
+  });
+  if (!response.ok) throw new Error();
+} catch (error) {
+  alert("Impossible d'enregistrer la commande.");
+  return;
+}
+  window.location.href="https://wa.me/41774627413?text="+encodeURIComponent(message);
 };
 </script>
 </body>
