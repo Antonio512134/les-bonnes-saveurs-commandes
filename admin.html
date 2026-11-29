@@ -19,6 +19,7 @@ h1,h2{
 color:#d4af37;
 text-align:center;
 }
+h3{color:#d4af37}
 input,button{
 width:100%;
 padding:15px;
@@ -61,6 +62,21 @@ font-size:14px;
 .terminee{background:#285b92}
 .annulee{background:#a43838}
 #message{text-align:center}
+details{
+background:#202020;
+border:1px solid #d4af37;
+border-radius:12px;
+padding:15px;
+margin-top:25px;
+}
+summary{
+color:#d4af37;
+font-weight:bold;
+cursor:pointer;
+padding:10px 0;
+}
+#historique{margin-top:15px}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -76,13 +92,33 @@ Afficher / Actualiser les commandes
 </button>
 
 <p id="message"></p>
+
+<section id="resultats" hidden>
+
+<h3 id="titreActives">
+Commandes en cours
+</h3>
+
 <div id="liste"></div>
+
+<details id="archives">
+<summary id="titreHistorique">
+Historique des commandes
+</summary>
+<div id="historique"></div>
+</details>
+
+</section>
 </main>
 
 <script>
 const message=document.getElementById("message");
 const liste=document.getElementById("liste");
+const historique=document.getElementById("historique");
 const actualiser=document.getElementById("actualiser");
+const resultats=document.getElementById("resultats");
+const titreActives=document.getElementById("titreActives");
+const titreHistorique=document.getElementById("titreHistorique");
 
 const statuts={
 en_attente:"En attente",
@@ -92,16 +128,23 @@ terminee:"Terminée",
 annulee:"Annulée"
 };
 
+function effacer(){
+liste.replaceChildren();
+historique.replaceChildren();
+resultats.hidden=true;
+}
+
 async function charger(action={}){
 const password=document.getElementById("password").value;
 
 if(!password){
+effacer();
 message.textContent="Saisissez votre mot de passe";
 return;
 }
 
 actualiser.disabled=true;
-liste.querySelectorAll("button").forEach(b=>b.disabled=true);
+resultats.querySelectorAll("button").forEach(b=>b.disabled=true);
 message.textContent="Chargement...";
 
 try{
@@ -114,15 +157,19 @@ body:JSON.stringify({password,...action})
 const data=await response.json();
 
 if(!response.ok || !data.success){
-liste.replaceChildren();
+effacer();
 message.textContent=data.error || "Accès refusé";
 return;
 }
 
 liste.replaceChildren();
-message.textContent=data.commandes.length+" commande(s)";
+historique.replaceChildren();
+
+let actives=0;
+let archivees=0;
 
 for(const c of data.commandes){
+
 const bloc=document.createElement("div");
 bloc.className="commande";
 
@@ -161,11 +208,38 @@ actions.appendChild(bouton);
 }
 
 bloc.appendChild(actions);
+
+if(c.statut==="terminee" || c.statut==="annulee"){
+historique.appendChild(bloc);
+archivees++;
+}else{
 liste.appendChild(bloc);
+actives++;
 }
 
+}
+
+titreActives.textContent=
+"Commandes en cours ("+actives+")";
+
+titreHistorique.textContent=
+"Historique des commandes ("+archivees+")";
+
+message.textContent=
+data.commandes.length+" commande(s) au total";
+
+if(actives===0){
+liste.textContent="Aucune commande en cours";
+}
+
+if(archivees===0){
+historique.textContent="Aucune commande archivée";
+}
+
+resultats.hidden=false;
+
 }catch(error){
-liste.replaceChildren();
+effacer();
 message.textContent="Erreur de connexion";
 }finally{
 actualiser.disabled=false;
